@@ -71,8 +71,8 @@ class AppItem(QPushButton):
 
         self._glow = QGraphicsDropShadowEffect(self)
         self._glow.setOffset(0, 0)
-        self._glow.setBlurRadius(28)
-        self._glow.setColor(QColor("#2ecc71"))
+        self._glow.setBlurRadius(24)
+        self._glow.setColor(QColor("#ffffff"))
         self._glow.setEnabled(False)
         self.setGraphicsEffect(self._glow)
 
@@ -131,19 +131,19 @@ class AppItem(QPushButton):
             sub_col = t["muted"]
 
         self.name_label.setStyleSheet(
-            f"font-size: 12px; font-weight: 700; color: {main_col};"
+            f"font-size: 12px; font-weight: 700; color: {main_col}; background: transparent;"
         )
         self.time_label.setStyleSheet(
-            f"font-size: 11px; color: {sub_col};"
+            f"font-size: 11px; color: {sub_col}; background: transparent;"
         )
         self.status_label.setStyleSheet(
-            f"font-size: 10px; font-weight: 700; letter-spacing: 1px; color: {sub_col};"
+            f"font-size: 10px; font-weight: 700; letter-spacing: 1px; color: {sub_col}; background: transparent;"
         )
 
     def apply_theme_colors(self, theme_key: str):
         self._theme_key = theme_key
         t = THEMES.get(theme_key, THEMES["dark"])
-        self._glow.setColor(QColor(t["btn_on"]))
+        self._glow.setColor(QColor(t["glow"]))
         self._update_label_colors()
 
 
@@ -160,7 +160,7 @@ class HomeTab(QWidget):
 
         self.setObjectName("Page")
         root = QVBoxLayout(self)
-        root.setContentsMargins(16, 16, 16, 12)
+        root.setContentsMargins(20, 20, 20, 12)
         root.setSpacing(12)
 
         self.empty_label = QLabel(
@@ -177,7 +177,7 @@ class HomeTab(QWidget):
         self.scroll_content = QWidget()
         self.grid = QGridLayout(self.scroll_content)
         self.grid.setContentsMargins(12, 12, 12, 12)
-        self.grid.setSpacing(20)
+        self.grid.setSpacing(22)
         self.grid.setAlignment(Qt.AlignTop | Qt.AlignLeft)
         self.scroll.setWidget(self.scroll_content)
         root.addWidget(self.scroll, 1)
@@ -281,7 +281,7 @@ class HomeTab(QWidget):
                     msg = f"{app['name']} остановлен"
                 else:
                     launch_app(app)
-                    msg = f"{app['name']} открыт"
+                    msg = f"{app['name']} открыт (от админа)"
 
                 if proc:
                     deadline = time.time() + 2.5

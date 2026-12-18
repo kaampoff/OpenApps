@@ -1,0 +1,134 @@
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+VERSION_FILE = ROOT / "src" / "core" / "version.py"
+
+
+def read_version() -> str:
+    text = VERSION_FILE.read_text(encoding="utf-8")
+    m = re.search(r'__version__\s*=\s*"([^"]+)"', text)
+    if not m:
+        raise RuntimeError("Не найдена строка __version__ в version.py")
+    return m.group(1)
+
+
+def write_version(new_version: str):
+    text = VERSION_FILE.read_text(encoding="utf-8")
+    text = re.sub(
+        r'(__version__\s*=\s*)"[^"]+"',
+        rf'\1"{new_version}"',
+        text,
+        count=1,
+    )
+    VERSION_FILE.write_text(text, encoding="utf-8")
+
+
+def bump_version(current: str, kind: str = "minor") -> str:
+    parts = [int(x) for x in current.strip().split(".")]
+    if kind == "major":
+        parts = [parts[0] + 1, 0]
+    elif kind == "patch":
+        if len(parts) == 1:
+            parts = [parts[0], 0, 1]
+        elif len(parts) == 2:
+            parts = [parts[0], parts[1], 1]
+        else:
+            parts[2] += 1
+    else:  # minor — по умолчанию 1.0 -> 1.1
+        if len(parts) == 1:
+            parts = [parts[0], 1]
+        elif len(parts) == 2:
+            parts[1] += 1
+        else:
+            parts = [parts[0], parts[1] + 1, 0]
+    return ".".join(str(x) for x in parts)
+
+
+def run(cmd: list[str], check: bool = True):
+    print(">", " ".join(cmd))
+    return subprocess.run(cmd, cwd=ROOT, check=check)
+
+
+def main():
+    kind = "minor"
+    explicit = None
+
+    for arg in sys.argv[1:]:
+        if arg in ("major", "minor", "patch"):
+            kind = arg
+        elif re.match(r"^\d+(\.\d+)*$", arg):
+            explicit = arg
+
+    current = read_version()
+    new_version = explicit or bump_version(current, kind)
+
+    print(f"Версия: {current} -> {new_version}")
+    write_version(new_version)
+
+    print("Сборка приложения и установщика...")
+    run([sys.executable, "build.py"])
+
+    installer = ROOT / "installer" / "Output" / "OpenAppsSetup.exe"
+    if not installer.exists():
+        raise SystemExit("Не найден installer/Output/OpenAppsSetup.exe — сборка не удалась")
+
+    print("Коммит и пуш в git...")
+    run(["git", "add", "."])
+    run(["git", "commit", "-m", f"release v{new_version}"], check=False)
+    run(["git", "push"])
+
+    tag = f"v{new_version}"
+
+    gh = shutil.which("gh")
+    if not gh:
+        print("\nGitHub CLI (gh) не найден.")
+        print("Установи один раз: winget install -e --id GitHub.cli")
+        print("Затем: gh auth login")
+        print(f"Либо создай релиз вручную: https://github.com/kaampoff/OpenApps/releases/new (tag {tag})")
+        return
+
+    auth_check = subprocess.run(
+        ["gh", "auth", "status"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if auth_check.returncode != 0:
+        print("\ngh не авторизован. Выполни один раз: gh auth login")
+        return
+
+    existing = subprocess.run(
+        ["gh", "release", "view", tag],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if existing.returncode == 0:
+        print(f"Релиз {tag} уже существует, загружаю установщик заново...")
+        subprocess.run(
+            ["gh", "release", "upload", tag, str(installer), "--clobber"],
+            cwd=ROOT,
+            check=True,
+        )
+    else:
+        print(f"Создаю релиз {tag}...")
+        subprocess.run(
+            [
+                "gh", "release", "create", tag,
+                str(installer),
+                "--title", new_version,
+                "--notes", f"Автоматический релиз {new_version}",
+            ],
+            cwd=ROOT,
+            check=True,
+        )
+
+    print(f"\nГотово! Релиз {tag} опубликован.")
+
+
+if __name__ == "__main__":
+    main()

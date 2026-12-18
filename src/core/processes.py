@@ -1,4 +1,4 @@
-import os
+import ctypes
 import subprocess
 import time
 from pathlib import Path
@@ -43,21 +43,19 @@ def launch_app(app: dict):
     cwd = str(path.parent)
 
     if suffix in (".bat", ".cmd"):
-        si = subprocess.STARTUPINFO()
-        si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-        subprocess.Popen(
-            ["cmd.exe", "/c", str(path)],
-            cwd=cwd,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            startupinfo=si,
-            creationflags=subprocess.CREATE_NO_WINDOW,
+        # SW_HIDE = 0, запуск скрыто и от админа
+        cmd = f'/c "{path}"'
+        res = ctypes.windll.shell32.ShellExecuteW(
+            None, "runas", "cmd.exe", cmd, cwd, 0
         )
-    elif suffix == ".lnk":
-        os.startfile(str(path))
+        if res <= 32:
+            raise RuntimeError(f"Ошибка запуска bat: код {res}")
     else:
-        subprocess.Popen([str(path)], cwd=cwd)
+        res = ctypes.windll.shell32.ShellExecuteW(
+            None, "runas", str(path), None, cwd, 1
+        )
+        if res <= 32:
+            raise RuntimeError(f"Ошибка запуска (нужны права админа): код {res}")
 
 
 def _soft_close_pid(pid: int) -> bool:

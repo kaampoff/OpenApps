@@ -1,97 +1,112 @@
 THEMES = {
     "dark": {
         "name": "Тёмная",
-        "bg": "#18191c",
-        "card": "#23252a",
-        "card_hover": "#2c2f36",
-        "text": "#e6e6e6",
-        "muted": "#8b8f98",
-        "accent": "#4c8bf5",
-        "border": "#30333a",
-        "input_bg": "#1c1e22",
-        "btn_off": "#23252a",
-        "btn_off_hover": "#2c2f36",
-        "btn_off_border": "#363a42",
-        "btn_on": "#2ecc71",
-        "btn_on_hover": "#27ae60",
-        "btn_on_border": "#58e391",
-        "btn_on_text": "#081c10",
+        "dark_base": True,
+        "bg": "#141518",
+        "sidebar": "#1b1d21",
+        "card": "#22252b",
+        "card_hover": "#2b2f36",
+        "text": "#f2f3f5",
+        "muted": "#8b9098",
+        "accent": "#ffffff",
+        "border": "#30343c",
+        "input_bg": "#1a1c20",
+        "btn_off": "#22252b",
+        "btn_off_hover": "#2c3038",
+        "btn_off_border": "#3a3f48",
+        "btn_on": "#ffffff",
+        "btn_on_hover": "#e6e6e6",
+        "btn_on_border": "#ffffff",
+        "btn_on_text": "#111111",
+        "glow": "#ffffff",
         "festive": False,
     },
     "dark_green": {
         "name": "Чёрно-зелёная",
-        "bg": "#111814",
-        "card": "#1a241e",
-        "card_hover": "#223228",
-        "text": "#e2f0e6",
-        "muted": "#7f9987",
-        "accent": "#2ecc71",
-        "border": "#27392d",
-        "input_bg": "#141d18",
-        "btn_off": "#18241d",
-        "btn_off_hover": "#213227",
-        "btn_off_border": "#2b4434",
-        "btn_on": "#2ecc71",
-        "btn_on_hover": "#27ae60",
-        "btn_on_border": "#65eb9a",
-        "btn_on_text": "#081c10",
+        "dark_base": True,
+        "bg": "#0f1612",
+        "sidebar": "#14201a",
+        "card": "#1a2820",
+        "card_hover": "#22342a",
+        "text": "#f1f7f3",
+        "muted": "#84a190",
+        "accent": "#ffffff",
+        "border": "#294033",
+        "input_bg": "#121d17",
+        "btn_off": "#17251d",
+        "btn_off_hover": "#203428",
+        "btn_off_border": "#2c4737",
+        "btn_on": "#ffffff",
+        "btn_on_hover": "#e8f2ec",
+        "btn_on_border": "#ffffff",
+        "btn_on_text": "#0f2418",
+        "glow": "#ffffff",
         "festive": False,
     },
     "black_white": {
         "name": "Чёрно-белая",
-        "bg": "#111111",
+        "dark_base": True,
+        "bg": "#0e0e0e",
+        "sidebar": "#151515",
         "card": "#1c1c1c",
         "card_hover": "#272727",
-        "text": "#f0f0f0",
-        "muted": "#888888",
+        "text": "#f5f5f5",
+        "muted": "#8c8c8c",
         "accent": "#ffffff",
         "border": "#2e2e2e",
-        "input_bg": "#161616",
+        "input_bg": "#151515",
         "btn_off": "#1b1b1b",
         "btn_off_hover": "#272727",
         "btn_off_border": "#3a3a3a",
-        "btn_on": "#f2f2f2",
-        "btn_on_hover": "#dcdcdc",
+        "btn_on": "#ffffff",
+        "btn_on_hover": "#e0e0e0",
         "btn_on_border": "#ffffff",
         "btn_on_text": "#111111",
+        "glow": "#ffffff",
         "festive": False,
     },
     "light": {
         "name": "Светлая",
-        "bg": "#f3f4f6",
+        "dark_base": False,
+        "bg": "#f4f5f7",
+        "sidebar": "#e9ebef",
         "card": "#ffffff",
-        "card_hover": "#f9fafb",
-        "text": "#1f2328",
-        "muted": "#667085",
-        "accent": "#2563eb",
-        "border": "#d0d7de",
-        "input_bg": "#f8f9fa",
-        "btn_off": "#e5e7eb",
-        "btn_off_hover": "#d8dce2",
-        "btn_off_border": "#c4c9d1",
-        "btn_on": "#2ecc71",
-        "btn_on_hover": "#27ae60",
-        "btn_on_border": "#16a34a",
-        "btn_on_text": "#081c10",
+        "card_hover": "#f0f2f5",
+        "text": "#15171a",
+        "muted": "#606670",
+        "accent": "#111111",
+        "border": "#d0d4dc",
+        "input_bg": "#ffffff",
+        "btn_off": "#e2e5ea",
+        "btn_off_hover": "#d5d9e0",
+        "btn_off_border": "#bfc5cf",
+        "btn_on": "#111111",
+        "btn_on_hover": "#000000",
+        "btn_on_border": "#111111",
+        "btn_on_text": "#ffffff",
+        "glow": "#111111",
         "festive": False,
     },
     "new_year": {
         "name": "Новогодняя",
-        "bg": "#0b1612",
-        "card": "#13241d",
-        "card_hover": "#1a3027",
-        "text": "#f1f7f4",
-        "muted": "#8fb3a3",
-        "accent": "#ffd166",
-        "border": "#254236",
-        "input_bg": "#0f1e18",
-        "btn_off": "#12231c",
-        "btn_off_hover": "#1b3228",
-        "btn_off_border": "#2a4a3c",
-        "btn_on": "#2ecc71",
-        "btn_on_hover": "#27ae60",
+        "dark_base": True,
+        "bg": "#0a1510",
+        "sidebar": "#10211a",
+        "card": "#152a20",
+        "card_hover": "#1d382b",
+        "text": "#f4faf7",
+        "muted": "#8cb2a2",
+        "accent": "#ffffff",
+        "border": "#284a3b",
+        "input_bg": "#0e1c16",
+        "btn_off": "#13261d",
+        "btn_off_hover": "#1c3629",
+        "btn_off_border": "#2b4f3f",
+        "btn_on": "#ffffff",
+        "btn_on_hover": "#eaf5ef",
         "btn_on_border": "#ffd166",
-        "btn_on_text": "#071a0f",
+        "btn_on_text": "#0b1f14",
+        "glow": "#ffd166",
         "festive": True,
     },
 }
@@ -118,29 +133,31 @@ def build_stylesheet(theme_key: str) -> str:
         border: none;
     }}
 
-    QTabWidget::pane {{
-        border: 1px solid {t['border']};
-        border-radius: 10px;
-        top: -1px;
-        background: {t['bg']};
+    QFrame#Sidebar {{
+        background-color: {t['sidebar']};
+        border-right: 1px solid {t['border']};
     }}
 
-    QTabBar::tab {{
-        background: transparent;
+    QPushButton#NavBtn {{
+        background-color: transparent;
         color: {t['muted']};
-        padding: 8px 18px;
-        margin-right: 4px;
-        border-radius: 8px;
+        border: none;
+        border-radius: 10px;
+        padding: 10px 14px;
+        text-align: left;
+        font-size: 14px;
+        font-weight: 600;
     }}
 
-    QTabBar::tab:selected {{
-        background: {t['card']};
+    QPushButton#NavBtn:hover {{
+        background-color: {t['card_hover']};
         color: {t['text']};
-        border: 1px solid {t['border']};
     }}
 
-    QTabBar::tab:hover:!selected {{
+    QPushButton#NavBtn[active="true"] {{
+        background-color: {t['card']};
         color: {t['text']};
+        font-weight: 700;
     }}
 
     QFrame#Card {{
@@ -167,23 +184,23 @@ def build_stylesheet(theme_key: str) -> str:
     }}
 
     QPushButton#Green {{
-        background-color: #2ecc71;
-        color: #081c10;
-        border: none;
+        background-color: {t['btn_on']};
+        color: {t['btn_on_text']};
+        border: 1px solid {t['btn_on_border']};
     }}
 
     QPushButton#Green:hover {{
-        background-color: #27ae60;
+        background-color: {t['btn_on_hover']};
     }}
 
     QPushButton#Danger {{
-        background-color: #e74c3c;
+        background-color: #d93838;
         color: #ffffff;
         border: none;
     }}
 
     QPushButton#Danger:hover {{
-        background-color: #c0392b;
+        background-color: #b82c2c;
     }}
 
     QPushButton#CircleBtn {{
