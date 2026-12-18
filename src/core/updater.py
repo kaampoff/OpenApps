@@ -3,7 +3,7 @@ import subprocess
 import urllib.request
 from pathlib import Path
 
-from core.version import UPDATE_URL, __version__
+from core.version import GITHUB_REPO, __version__
 
 
 def _parse_version(v: str) -> tuple[int, ...]:
@@ -23,32 +23,49 @@ def is_newer(remote: str, local: str) -> bool:
     return _parse_version(remote) > _parse_version(local)
 
 
-def check_for_update(timeout: float = 6.0) -> dict | None:
-    if not UPDATE_URL:
+def check_for_update(timeout: float = 8.0) -> dict | None:
+    if not GITHUB_REPO or "/" not in GITHUB_REPO:
         return None
+
+    api_url = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
+    req = urllib.request.Request(
+        api_url,
+        headers={"User-Agent": "OpenApps-Updater"},
+    )
+
     try:
-        with urllib.request.urlopen(UPDATE_URL, timeout=timeout) as resp:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
             data = json.loads(resp.read().decode("utf-8"))
     except Exception:
         return None
 
-    remote_version = str(data.get("version", "")).strip()
-    url = str(data.get("url", "")).strip()
-    if not remote_version or not url:
+    remote_version = str(data.get("tag_name", "")).strip().lstrip("vV")
+    notes = str(data.get("body", "")).strip()
+
+    if not remote_version or not is_newer(remote_version, __version__):
         return None
-    if not is_newer(remote_version, __version__):
+
+    download_url = ""
+    for asset in data.get("assets", []):
+        name = (asset.get("name") or "").lower()
+        if name.endswith(".exe"):
+            download_url = asset.get("browser_download_url") or ""
+            break
+
+    if not download_url:
         return None
 
     return {
         "version": remote_version,
-        "url": url,
-        "notes": str(data.get("notes", "")).strip(),
+        "url": download_url,
+        "notes": notes,
     }
 
 
 def download_file(url: str, dest: Path, progress_cb=None, chunk_size: int = 65536):
     dest.parent.mkdir(parents=True, exist_ok=True)
-    with urllib.request.urlopen(url, timeout=30) as resp:
+    req = urllib.request.Request(url, headers={"User-Agent": "OpenApps-Updater"})
+    with urllib.request.urlopen(req, timeout=60) as resp:
         total = int(resp.headers.get("Content-Length") or 0)
         downloaded = 0
         with open(dest, "wb") as f:

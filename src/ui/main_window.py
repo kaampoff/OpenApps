@@ -15,7 +15,7 @@ from core.config import load_config
 from core.icon_utils import ensure_app_icon
 from core.theme import THEMES, build_stylesheet
 from core.updater import check_for_update
-from core.version import UPDATE_URL
+from core.version import GITHUB_REPO
 from ui.add_tab import AddTab
 from ui.festive import GarlandWidget, SnowOverlay
 from ui.home_tab import HomeTab
@@ -74,7 +74,9 @@ class MainWindow(QMainWindow):
         self.add_tab.apps_changed.connect(self.home_tab.reload_apps)
         self.settings_tab.theme_changed.connect(self.apply_theme)
         self.settings_tab.monitor_changed.connect(self.home_tab.update_monitor_visibility)
-        self.settings_tab.check_updates_requested.connect(lambda: self.check_updates(silent=False))
+        self.settings_tab.check_updates_requested.connect(
+            lambda: self.check_updates(silent=False)
+        )
 
         self.update_checked.connect(self._on_update_checked)
 
@@ -153,9 +155,9 @@ class MainWindow(QMainWindow):
             self.toast.show_message(text)
 
     def check_updates(self, silent: bool = False):
-        if not UPDATE_URL:
+        if not GITHUB_REPO or "/" not in GITHUB_REPO or "ТВОЙ_НИК" in GITHUB_REPO:
             if not silent:
-                self.show_toast("URL обновлений не настроен")
+                self.show_toast("Укажи GITHUB_REPO в version.py")
             return
 
         def worker():
