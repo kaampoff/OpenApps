@@ -12,6 +12,7 @@ DEFAULT_CONFIG = {
     "notifications": True,
     "autostart": False,
     "show_monitor": True,
+    "check_updates_on_start": True,
 }
 
 

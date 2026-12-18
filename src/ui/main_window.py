@@ -1,4 +1,6 @@
-from PySide6.QtCore import Qt
+import threading
+
+from PySide6.QtCore import QTimer, Signal
 from PySide6.QtWidgets import (
     QApplication,
     QMainWindow,
@@ -12,14 +14,19 @@ from PySide6.QtWidgets import (
 from core.config import load_config
 from core.icon_utils import ensure_app_icon
 from core.theme import THEMES, build_stylesheet
+from core.updater import check_for_update
+from core.version import UPDATE_URL
 from ui.add_tab import AddTab
 from ui.festive import GarlandWidget, SnowOverlay
 from ui.home_tab import HomeTab
 from ui.settings_tab import SettingsTab
 from ui.toast import Toast
+from ui.update_dialog import UpdateDialog
 
 
 class MainWindow(QMainWindow):
+    update_checked = Signal(object, bool)
+
     def __init__(self):
         super().__init__()
         self.setWindowTitle("OpenApps")
@@ -67,11 +74,17 @@ class MainWindow(QMainWindow):
         self.add_tab.apps_changed.connect(self.home_tab.reload_apps)
         self.settings_tab.theme_changed.connect(self.apply_theme)
         self.settings_tab.monitor_changed.connect(self.home_tab.update_monitor_visibility)
+        self.settings_tab.check_updates_requested.connect(lambda: self.check_updates(silent=False))
+
+        self.update_checked.connect(self._on_update_checked)
 
         self.home_tab.update_monitor_visibility(self.config.get("show_monitor", True))
 
         self._setup_tray()
         self.apply_theme(self.config.get("theme", "dark"))
+
+        if self.config.get("check_updates_on_start", True):
+            QTimer.singleShot(2500, lambda: self.check_updates(silent=True))
 
     def _setup_tray(self):
         self.tray = QSystemTrayIcon(self.app_icon, self)
@@ -138,6 +151,26 @@ class MainWindow(QMainWindow):
     def show_toast(self, text: str):
         if self.config.get("notifications", True):
             self.toast.show_message(text)
+
+    def check_updates(self, silent: bool = False):
+        if not UPDATE_URL:
+            if not silent:
+                self.show_toast("URL обновлений не настроен")
+            return
+
+        def worker():
+            info = check_for_update()
+            self.update_checked.emit(info, silent)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _on_update_checked(self, info, silent):
+        if info:
+            dlg = UpdateDialog(info, self)
+            dlg.install_finished.connect(self._quit_app)
+            dlg.exec()
+        elif not silent:
+            self.show_toast("Обновлений нет")
 
     def resizeEvent(self, event):
         super().resizeEvent(event)

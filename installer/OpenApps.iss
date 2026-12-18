@@ -1,5 +1,8 @@
+#ifndef MyAppVersion
+  #define MyAppVersion "1.0"
+#endif
+
 #define MyAppName "OpenApps"
-#define MyAppVersion "1.0"
 #define MyAppExeName "OpenApps.exe"
 
 [Setup]
@@ -9,12 +12,16 @@ AppVersion={#MyAppVersion}
 DefaultDirName={localappdata}\Programs\{#MyAppName}
 DefaultGroupName={#MyAppName}
 PrivilegesRequired=admin
+CloseApplications=yes
 OutputDir=Output
 OutputBaseFilename=OpenAppsSetup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+
+#if FileExists("..\src\resources\app.ico")
 SetupIconFile=..\src\resources\app.ico
+#endif
 
 [Languages]
 Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
@@ -31,7 +38,7 @@ Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "Запустить {#MyAppName}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Description: "Запустить {#MyAppName}"; Flags: nowait postinstall
 Filename: "schtasks.exe"; Parameters: "/Create /F /TN ""OpenApps"" /TR """"{app}\{#MyAppExeName}"""" /SC ONLOGON /RL HIGHEST"; Flags: runhidden; Tasks: autostart
 
 [UninstallRun]

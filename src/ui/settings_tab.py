@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
 from core.autostart import disable_autostart, enable_autostart, is_autostart_enabled
 from core.config import APP_DIR, DEFAULT_CONFIG, save_config
 from core.theme import THEMES
+from core.version import __version__
 
 
 class SettingsTab(QWidget):
@@ -22,6 +23,7 @@ class SettingsTab(QWidget):
     monitor_changed = Signal(bool)
     notify = Signal(str)
     autostart_changed = Signal(bool)
+    check_updates_requested = Signal()
 
     def __init__(self, config: dict, parent=None):
         super().__init__(parent)
@@ -58,20 +60,31 @@ class SettingsTab(QWidget):
         self.autostart_cb.toggled.connect(self._on_autostart)
         root.addWidget(self.autostart_cb)
 
+        self.check_updates_cb = QCheckBox("Проверять обновления при запуске")
+        self.check_updates_cb.setChecked(config.get("check_updates_on_start", True))
+        self.check_updates_cb.toggled.connect(self._on_check_updates)
+        root.addWidget(self.check_updates_cb)
+
         buttons_row = QHBoxLayout()
         open_dir_btn = QPushButton("Открыть папку конфига")
         open_dir_btn.clicked.connect(self._open_config_dir)
+
+        update_btn = QPushButton("Проверить обновления")
+        update_btn.clicked.connect(self.check_updates_requested.emit)
+
         reset_btn = QPushButton("Сбросить настройки")
         reset_btn.setObjectName("Danger")
         reset_btn.clicked.connect(self._reset_settings)
+
         buttons_row.addWidget(open_dir_btn)
+        buttons_row.addWidget(update_btn)
         buttons_row.addWidget(reset_btn)
         buttons_row.addStretch()
         root.addLayout(buttons_row)
 
         is_admin = bool(ctypes.windll.shell32.IsUserAnAdmin())
         info = QLabel(
-            f"Версия: 1.0\n"
+            f"Версия: {__version__}\n"
             f"Права администратора: {'да' if is_admin else 'нет'}\n"
             f"Конфиг: {APP_DIR / 'config.json'}"
         )
@@ -112,6 +125,10 @@ class SettingsTab(QWidget):
             self.autostart_cb.blockSignals(False)
             self.notify.emit(f"Ошибка автозапуска: {msg or 'нужны права администратора'}")
 
+    def _on_check_updates(self, checked: bool):
+        self.config["check_updates_on_start"] = checked
+        save_config(self.config)
+
     def _open_config_dir(self):
         APP_DIR.mkdir(parents=True, exist_ok=True)
         os.startfile(str(APP_DIR))
@@ -120,6 +137,7 @@ class SettingsTab(QWidget):
         self.config["theme"] = DEFAULT_CONFIG["theme"]
         self.config["notifications"] = DEFAULT_CONFIG["notifications"]
         self.config["show_monitor"] = DEFAULT_CONFIG["show_monitor"]
+        self.config["check_updates_on_start"] = DEFAULT_CONFIG["check_updates_on_start"]
         save_config(self.config)
 
         self.theme_combo.blockSignals(True)
@@ -135,6 +153,10 @@ class SettingsTab(QWidget):
         self.monitor_cb.blockSignals(True)
         self.monitor_cb.setChecked(self.config["show_monitor"])
         self.monitor_cb.blockSignals(False)
+
+        self.check_updates_cb.blockSignals(True)
+        self.check_updates_cb.setChecked(self.config["check_updates_on_start"])
+        self.check_updates_cb.blockSignals(False)
 
         self.theme_changed.emit(self.config["theme"])
         self.monitor_changed.emit(self.config["show_monitor"])
