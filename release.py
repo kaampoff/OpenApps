@@ -6,6 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 VERSION_FILE = ROOT / "src" / "core" / "version.py"
+NOTES_FILE = ROOT / "RELEASE_NOTES.md"
 
 
 def read_version() -> str:
@@ -38,7 +39,7 @@ def bump_version(current: str, kind: str = "minor") -> str:
             parts = [parts[0], parts[1], 1]
         else:
             parts[2] += 1
-    else:  # minor — по умолчанию 1.0 -> 1.1
+    else:
         if len(parts) == 1:
             parts = [parts[0], 1]
         elif len(parts) == 2:
@@ -51,6 +52,14 @@ def bump_version(current: str, kind: str = "minor") -> str:
 def run(cmd: list[str], check: bool = True):
     print(">", " ".join(cmd))
     return subprocess.run(cmd, cwd=ROOT, check=check)
+
+
+def get_release_notes(version: str) -> str:
+    if NOTES_FILE.exists():
+        text = NOTES_FILE.read_text(encoding="utf-8").strip()
+        if text:
+            return text
+    return f"Обновление OpenApps {version}"
 
 
 def main():
@@ -82,6 +91,7 @@ def main():
     run(["git", "push"])
 
     tag = f"v{new_version}"
+    notes = get_release_notes(new_version)
 
     gh = shutil.which("gh")
     if not gh:
@@ -108,7 +118,12 @@ def main():
         text=True,
     )
     if existing.returncode == 0:
-        print(f"Релиз {tag} уже существует, загружаю установщик заново...")
+        print(f"Релиз {tag} уже существует, обновляю описание и установщик...")
+        subprocess.run(
+            ["gh", "release", "edit", tag, "--title", new_version, "--notes-file", str(NOTES_FILE)],
+            cwd=ROOT,
+            check=True,
+        )
         subprocess.run(
             ["gh", "release", "upload", tag, str(installer), "--clobber"],
             cwd=ROOT,
@@ -116,16 +131,16 @@ def main():
         )
     else:
         print(f"Создаю релиз {tag}...")
-        subprocess.run(
-            [
-                "gh", "release", "create", tag,
-                str(installer),
-                "--title", new_version,
-                "--notes", f"Автоматический релиз {new_version}",
-            ],
-            cwd=ROOT,
-            check=True,
-        )
+        cmd = [
+            "gh", "release", "create", tag,
+            str(installer),
+            "--title", new_version,
+        ]
+        if NOTES_FILE.exists():
+            cmd += ["--notes-file", str(NOTES_FILE)]
+        else:
+            cmd += ["--notes", notes]
+        subprocess.run(cmd, cwd=ROOT, check=True)
 
     print(f"\nГотово! Релиз {tag} опубликован.")
 

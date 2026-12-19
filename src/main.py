@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QApplication
 
 from core.config import APP_DIR
 from core.icon_utils import ensure_app_icon
+from core.single_instance import SingleInstance
 from ui.main_window import MainWindow
 
 
@@ -42,7 +43,15 @@ def main():
     app.setWindowIcon(ensure_app_icon())
     app.setQuitOnLastWindowClosed(False)
 
+    single = SingleInstance()
+    if single.notify_existing():
+        sys.exit(0)
+
+    single.listen()
+
     window = MainWindow()
+    single.show_requested.connect(window.show_and_raise)
+
     window.show()
     sys.exit(app.exec())
 
