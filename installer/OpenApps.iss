@@ -1,5 +1,5 @@
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0"
+  #define MyAppVersion "1.4"
 #endif
 
 #define MyAppName "OpenApps"
@@ -23,6 +23,9 @@ WizardStyle=modern
 SetupIconFile=..\src\resources\app.ico
 #endif
 
+[Dirs]
+Name: "{app}\config"
+
 [Languages]
 Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 
@@ -31,7 +34,7 @@ Name: "desktopicon"; Description: "Создать ярлык на рабочем
 Name: "autostart"; Description: "Автозапуск с Windows (без UAC)"; GroupDescription: "Автозапуск:"
 
 [Files]
-Source: "..\dist\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\OpenApps\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"

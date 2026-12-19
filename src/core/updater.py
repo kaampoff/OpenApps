@@ -23,15 +23,12 @@ def is_newer(remote: str, local: str) -> bool:
     return _parse_version(remote) > _parse_version(local)
 
 
-def check_for_update(timeout: float = 8.0) -> dict | None:
+def get_latest_release(timeout: float = 8.0) -> dict | None:
     if not GITHUB_REPO or "/" not in GITHUB_REPO:
         return None
 
     api_url = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
-    req = urllib.request.Request(
-        api_url,
-        headers={"User-Agent": "OpenApps-Updater"},
-    )
+    req = urllib.request.Request(api_url, headers={"User-Agent": "OpenApps-Updater"})
 
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -42,7 +39,7 @@ def check_for_update(timeout: float = 8.0) -> dict | None:
     remote_version = str(data.get("tag_name", "")).strip().lstrip("vV")
     notes = str(data.get("body", "")).strip()
 
-    if not remote_version or not is_newer(remote_version, __version__):
+    if not remote_version:
         return None
 
     download_url = ""
@@ -52,14 +49,22 @@ def check_for_update(timeout: float = 8.0) -> dict | None:
             download_url = asset.get("browser_download_url") or ""
             break
 
-    if not download_url:
-        return None
-
     return {
         "version": remote_version,
         "url": download_url,
         "notes": notes,
     }
+
+
+def check_for_update(timeout: float = 8.0) -> dict | None:
+    latest = get_latest_release(timeout)
+    if not latest:
+        return None
+    if not is_newer(latest["version"], __version__):
+        return None
+    if not latest.get("url"):
+        return None
+    return latest
 
 
 def download_file(url: str, dest: Path, progress_cb=None, chunk_size: int = 65536):

@@ -1,5 +1,5 @@
 import ctypes
-import subprocess
+import shlex
 import time
 from pathlib import Path
 
@@ -8,6 +8,10 @@ import win32con
 import win32gui
 import win32process
 
+_CACHE_TTL = 0.8
+_running_cache: dict = {"ts": 0.0, "data": {}}
+_stats_cache: dict = {"ts": 0.0, "data": {}}
+
 
 def clean_path(raw: str) -> str:
     if not raw:
@@ -15,18 +19,25 @@ def clean_path(raw: str) -> str:
     return raw.strip().strip('"').strip("'").strip()
 
 
-def get_running_map() -> dict[str, float]:
+def get_running_map(force: bool = False) -> dict[str, float]:
+    now = time.time()
+    if not force and (now - _running_cache["ts"]) < _CACHE_TTL:
+        return _running_cache["data"]
+
     result = {}
     for p in psutil.process_iter(["name", "create_time"]):
         try:
             name = (p.info.get("name") or "").lower()
             if not name:
                 continue
-            ct = p.info.get("create_time") or time.time()
+            ct = p.info.get("create_time") or now
             if name not in result or ct < result[name]:
                 result[name] = ct
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             continue
+
+    _running_cache["ts"] = now
+    _running_cache["data"] = result
     return result
 
 
@@ -41,18 +52,22 @@ def launch_app(app: dict):
 
     suffix = path.suffix.lower()
     cwd = str(path.parent)
+    args_str = (app.get("args") or "").strip()
+    args = shlex.split(args_str, posix=False) if args_str else []
 
     if suffix in (".bat", ".cmd"):
-        # SW_HIDE = 0, запуск скрыто и от админа
         cmd = f'/c "{path}"'
+        if args_str:
+            cmd += " " + args_str
         res = ctypes.windll.shell32.ShellExecuteW(
             None, "runas", "cmd.exe", cmd, cwd, 0
         )
         if res <= 32:
             raise RuntimeError(f"Ошибка запуска bat: код {res}")
     else:
+        params = " ".join(args) if args else None
         res = ctypes.windll.shell32.ShellExecuteW(
-            None, "runas", str(path), None, cwd, 1
+            None, "runas", str(path), params, cwd, 1
         )
         if res <= 32:
             raise RuntimeError(f"Ошибка запуска (нужны права админа): код {res}")
@@ -119,6 +134,7 @@ def close_app(app: dict, timeout: float = 3.0):
                 except (psutil.NoSuchProcess, psutil.AccessDenied):
                     pass
             if not alive:
+                _running_cache["ts"] = 0.0
                 return
             time.sleep(0.15)
 
@@ -138,6 +154,28 @@ def close_app(app: dict, timeout: float = 3.0):
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             pass
 
+    _running_cache["ts"] = 0.0
+
+
+def get_process_resource(proc_name: str) -> tuple[float, float]:
+    proc_name = (proc_name or "").strip().lower()
+    if not proc_name:
+        return 0.0, 0.0
+    total_cpu = 0.0
+    total_rss = 0.0
+    found = False
+    for p in psutil.process_iter(["name"]):
+        try:
+            if (p.info.get("name") or "").lower() == proc_name:
+                found = True
+                total_cpu += p.cpu_percent(interval=None)
+                total_rss += p.memory_info().rss
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            continue
+    if not found:
+        return 0.0, 0.0
+    return total_cpu, total_rss / (1024 ** 2)
+
 
 def format_uptime(seconds: float) -> str:
     if not seconds or seconds < 0:
@@ -151,14 +189,22 @@ def format_uptime(seconds: float) -> str:
     return f"{h:02d}:{m:02d}:{sec:02d}"
 
 
-def get_system_stats() -> dict:
+def get_system_stats(force: bool = False) -> dict:
+    now = time.time()
+    if not force and (now - _stats_cache["ts"]) < _CACHE_TTL:
+        return _stats_cache["data"]
+
     cpu = psutil.cpu_percent(interval=None)
     mem = psutil.virtual_memory()
     boot = psutil.boot_time()
-    return {
+    data = {
         "cpu": cpu,
         "ram_percent": mem.percent,
         "ram_used_gb": mem.used / (1024 ** 3),
         "ram_total_gb": mem.total / (1024 ** 3),
-        "pc_uptime": max(0.0, time.time() - boot),
+        "pc_uptime": max(0.0, now - boot),
     }
+
+    _stats_cache["ts"] = now
+    _stats_cache["data"] = data
+    return data

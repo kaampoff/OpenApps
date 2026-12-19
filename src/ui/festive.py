@@ -1,3 +1,4 @@
+import math
 import random
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
@@ -25,15 +26,17 @@ class GarlandWidget(QWidget):
         self._timer.start(160)
 
     def _step(self):
-        self._phase = (self._phase + 1) % 6
-        self.update()
+        if self.isVisible():
+            self._phase = (self._phase + 1) % 6
+            self.update()
 
     def paintEvent(self, event):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-
         w = self.width()
         h = self.height()
+        if w <= 0 or h <= 0:
+            return
 
         p.setPen(QPen(QColor("#3a4a42"), 2))
         p.drawLine(0, 8, w, 10)
@@ -45,7 +48,6 @@ class GarlandWidget(QWidget):
             x = i * step
             y = 8 + (i % 2) * 4
             color_hex = BULB_COLORS[i % len(BULB_COLORS)]
-
             active = ((i + self._phase) % 3) != 0
             glow = QRadialGradient(QPointF(x, y + 4), 14)
             col = QColor(color_hex)
@@ -62,7 +64,6 @@ class GarlandWidget(QWidget):
             p.setPen(Qt.NoPen)
             p.setBrush(glow)
             p.drawEllipse(QPointF(x, y + 4), 11, 11)
-
             p.setBrush(col)
             p.drawEllipse(QPointF(x, y + 4), 4.5, 5.5)
 
@@ -83,7 +84,7 @@ class SnowOverlay(QWidget):
     def _ensure_flakes(self):
         w = max(1, self.width())
         h = max(1, self.height())
-        target = max(35, min(90, int((w * h) / 9000)))
+        target = max(35, min(95, int((w * h) / 9000)))
         while len(self._flakes) < target:
             self._flakes.append(self._new_flake(w, h, random_y=True))
         if len(self._flakes) > target + 15:
@@ -111,7 +112,7 @@ class SnowOverlay(QWidget):
         for f in self._flakes:
             f["y"] += f["speed"]
             f["phase"] += 0.03
-            f["x"] += f["drift"] + 0.35 * __import__("math").sin(f["phase"])
+            f["x"] += f["drift"] + 0.35 * math.sin(f["phase"])
 
             if f["y"] > h + 10:
                 f.update(self._new_flake(w, h, random_y=False))

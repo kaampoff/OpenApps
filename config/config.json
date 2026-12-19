@@ -1,0 +1,75 @@
+{
+  "apps": [
+    {
+      "id": "16ed57de",
+      "name": "ShareX",
+      "path": "C:\\Program Files\\ShareX\\ShareX.exe",
+      "process": "ShareX.exe",
+      "args": "",
+      "depends_on": "",
+      "hotkey": ""
+    },
+    {
+      "id": "71314107",
+      "name": "AyuGram",
+      "path": "C:\\Users\\yandi\\Desktop\\ayugram\\AyuGram.exe",
+      "process": "AyuGram.exe",
+      "args": "",
+      "depends_on": "",
+      "hotkey": ""
+    },
+    {
+      "id": "50387dc4",
+      "name": "TgWsProxy_windows (1)",
+      "path": "C:\\Users\\yandi\\Downloads\\TgWsProxy_windows (1).exe",
+      "process": "TgWsProxy_windows (1).exe",
+      "args": "",
+      "depends_on": "",
+      "hotkey": ""
+    },
+    {
+      "id": "17584e14",
+      "name": "Discord",
+      "path": "C:\\Users\\yandi\\AppData\\Local\\Discord\\Discord.exe",
+      "process": "Discord.exe",
+      "args": "",
+      "depends_on": "",
+      "hotkey": ""
+    },
+    {
+      "id": "6d58caed",
+      "name": "general (EXP)",
+      "path": "C:/Users/yandi/Desktop/334/general (EXP).bat",
+      "process": "winws2.exe",
+      "args": "",
+      "depends_on": "",
+      "hotkey": ""
+    },
+    {
+      "id": "5f560cee",
+      "name": "Dotify",
+      "path": "D:\\Dotify\\dotify.exe",
+      "process": "dotify.exe",
+      "args": "",
+      "depends_on": "",
+      "hotkey": ""
+    }
+  ],
+  "scenarios": [],
+  "theme": "black_white",
+  "custom_themes": {},
+  "notifications": true,
+  "autostart": false,
+  "show_monitor": true,
+  "check_updates_on_start": true,
+  "bg_animation": true,
+  "bg_anim_type": "circles_orbit",
+  "circle_size": "large",
+  "view_mode": "circles",
+  "sounds_enabled": false,
+  "sound_volume": 30,
+  "snow_enabled": true,
+  "garland_enabled": true,
+  "sidebar_title": "OpenApps",
+  "sidebar_logo": ""
+}

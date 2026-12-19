@@ -1,25 +1,49 @@
 import math
 
-from PySide6.QtCore import QPointF, Qt
+from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QPushButton
 
-from core.theme import THEMES
+from core.theme import THEMES, hex_to_rgb
+
+
+def _rel_luminance(hex_color: str) -> float:
+    r, g, b = [c / 255.0 for c in hex_to_rgb(hex_color)]
+
+    def lin(c: float) -> float:
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+
+
+def _best_icon_color(bg_hex: str) -> QColor:
+    lum = _rel_luminance(bg_hex)
+    c_white = 1.05 / (lum + 0.05)
+    c_dark = (lum + 0.05) / 0.056
+    if c_dark >= c_white:
+        return QColor("#12161a")
+    return QColor("#f5f7fa")
 
 
 class NavButton(QPushButton):
     def __init__(self, icon_name: str, tooltip: str, parent=None):
         super().__init__(parent)
         self.icon_name = icon_name
-        self._theme_key = "dark"
+        self._theme = THEMES["dark"]
+        self._hover_target = 0.0
+        self._hover_anim = 0.0
 
         self.setObjectName("NavBtn")
         self.setCheckable(True)
-        self.setFixedHeight(56)
+        self.setFixedHeight(52)
         self.setCursor(Qt.PointingHandCursor)
         self.setToolTip(tooltip)
         self.setProperty("active", "false")
         self.setText("")
+
+        self._anim_timer = QTimer(self)
+        self._anim_timer.timeout.connect(self._step)
+        self._anim_timer.start(45)
 
     def set_active(self, active: bool):
         self.setChecked(active)
@@ -28,23 +52,56 @@ class NavButton(QPushButton):
         self.style().polish(self)
         self.update()
 
-    def set_theme(self, theme_key: str):
-        self._theme_key = theme_key
+    def set_theme_dict(self, theme: dict):
+        self._theme = theme
         self.update()
+
+    def set_theme(self, theme_key: str):
+        self._theme = THEMES.get(theme_key, THEMES["dark"])
+        self.update()
+
+    def enterEvent(self, event):
+        self._hover_target = 1.0
+        super().enterEvent(event)
+
+    def leaveEvent(self, event):
+        self._hover_target = 0.0
+        super().leaveEvent(event)
+
+    def _step(self):
+        active = False
+        if abs(self._hover_target - self._hover_anim) > 0.01:
+            self._hover_anim += (self._hover_target - self._hover_anim) * 0.3
+            active = True
+        else:
+            self._hover_anim = self._hover_target
+
+        if self.isChecked():
+            active = True
+
+        if active and self.isVisible():
+            self.update()
 
     def paintEvent(self, event):
         super().paintEvent(event)
 
-        t = THEMES.get(self._theme_key, THEMES["dark"])
-        color = QColor(t["text"])
-        accent = QColor(t["accent"])
+        t = self._theme
+        sidebar_hex = t.get("sidebar", "#10151a")
+        color = _best_icon_color(sidebar_hex)
+        accent = QColor(t.get("accent", "#c6ff00"))
 
-        cx = self.width() / 2
-        cy = self.height() / 2
+        cx = self.width() / 2.0
+        cy = self.height() / 2.0
+
+        scale = 1.0 + 0.08 * self._hover_anim
 
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        p.setPen(QPen(color, 2.4, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        p.translate(cx, cy)
+        p.scale(scale, scale)
+        p.translate(-cx, -cy)
+
+        p.setPen(QPen(color, 2.2, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
         p.setBrush(Qt.NoBrush)
 
         if self.icon_name == "home":
@@ -60,7 +117,19 @@ class NavButton(QPushButton):
             p.drawLine(QPointF(cx - 10, cy), QPointF(cx + 10, cy))
             p.drawLine(QPointF(cx, cy - 10), QPointF(cx, cy + 10))
 
+        elif self.icon_name == "scenario":
+            path = QPainterPath()
+            path.moveTo(cx - 6, cy - 8)
+            path.lineTo(cx + 9, cy)
+            path.lineTo(cx - 6, cy + 8)
+            path.closeSubpath()
+            p.setBrush(color)
+            p.setPen(Qt.NoPen)
+            p.drawPath(path)
+
         elif self.icon_name == "settings":
+            p.setPen(QPen(color, 2.2, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+            p.setBrush(Qt.NoBrush)
             p.drawEllipse(QPointF(cx, cy), 4.2, 4.2)
             outer_r = 10.5
             inner_r = 7.2
@@ -75,14 +144,15 @@ class NavButton(QPushButton):
             p.drawEllipse(QPointF(cx, cy), outer_r, outer_r)
 
         if self.isChecked():
-            p.setPen(QPen(accent, 2.4, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
-            x = self.width() - 16
-            y = 12
-            h = self.height() - 24
-            path = QPainterPath()
-            path.moveTo(x, y)
-            path.cubicTo(x + 5, y + h * 0.18, x - 5, y + h * 0.35, x + 2, y + h * 0.5)
-            path.cubicTo(x + 6, y + h * 0.65, x - 4, y + h * 0.82, x, y + h)
-            p.drawPath(path)
+            p.resetTransform()
+            bar_w = 3.0
+            bar_h = 22.0
+            bar_x = self.width() - 11.0 - bar_w / 2.0
+            bar_y = (self.height() - bar_h) / 2.0
+            bar_rect = QRectF(bar_x, bar_y, bar_w, bar_h)
+
+            p.setPen(Qt.NoPen)
+            p.setBrush(accent)
+            p.drawRoundedRect(bar_rect, bar_w / 2.0, bar_w / 2.0)
 
         p.end()

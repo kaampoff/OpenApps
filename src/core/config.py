@@ -1,19 +1,36 @@
 import json
-import os
+import sys
 from pathlib import Path
 
 APP_NAME = "OpenApps"
-APP_DIR = Path(os.getenv("APPDATA", Path.home())) / APP_NAME
+
+
+def get_app_dir() -> Path:
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent / "config"
+    return Path(__file__).resolve().parents[2] / "config"
+
+
+APP_DIR = get_app_dir()
 CONFIG_PATH = APP_DIR / "config.json"
 
 DEFAULT_CONFIG = {
     "apps": [],
+    "scenarios": [],
     "theme": "dark",
+    "custom_themes": {},
     "notifications": True,
     "autostart": False,
     "show_monitor": True,
     "check_updates_on_start": True,
     "bg_animation": True,
+    "bg_anim_type": "particles_waves",
+    "circle_size": "medium",
+    "view_mode": "circles",
+    "sounds_enabled": True,
+    "sound_volume": 70,
+    "snow_enabled": False,
+    "garland_enabled": False,
 }
 
 

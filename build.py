@@ -20,7 +20,6 @@ def read_app_version() -> str:
 
 def find_iscc() -> str | None:
     candidates = [shutil.which("iscc")]
-
     local_appdata = Path(os.getenv("LOCALAPPDATA", ""))
     program_files = Path(os.getenv("ProgramFiles", r"C:\Program Files"))
     program_files_x86 = Path(os.getenv("ProgramFiles(x86)", r"C:\Program Files (x86)"))
@@ -70,7 +69,7 @@ def main():
     cmd = [
         sys.executable, "-m", "PyInstaller",
         "--noconfirm",
-        "--onefile",
+        "--onedir",
         "--windowed",
         "--name", "OpenApps",
         "--add-data", f"{ROOT / 'src' / 'resources'};resources",
@@ -82,7 +81,7 @@ def main():
     cmd.append(str(ROOT / "src" / "main.py"))
 
     subprocess.check_call(cmd, cwd=ROOT)
-    dist_exe = ROOT / "dist" / "OpenApps.exe"
+    dist_exe = ROOT / "dist" / "OpenApps" / "OpenApps.exe"
     print(f"Готово: {dist_exe}")
 
     iscc = find_iscc()
