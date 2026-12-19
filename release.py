@@ -30,6 +30,7 @@ def write_version(new_version: str):
 
 def bump_version(current: str, kind: str = "minor") -> str:
     parts = [int(x) for x in current.strip().split(".")]
+
     if kind == "major":
         parts = [parts[0] + 1, 0]
     elif kind == "patch":
@@ -39,13 +40,14 @@ def bump_version(current: str, kind: str = "minor") -> str:
             parts = [parts[0], parts[1], 1]
         else:
             parts[2] += 1
-    else:
+    else:  # minor (по умолчанию)
         if len(parts) == 1:
             parts = [parts[0], 1]
         elif len(parts) == 2:
             parts[1] += 1
         else:
             parts = [parts[0], parts[1] + 1, 0]
+
     return ".".join(str(x) for x in parts)
 
 
@@ -75,7 +77,7 @@ def main():
     current = read_version()
     new_version = explicit or bump_version(current, kind)
 
-    print(f"Версия: {current} -> {new_version}")
+    print(f"Версия: {current} -> {new_version} (автоматически)")
     write_version(new_version)
 
     print("Сборка приложения и установщика...")
@@ -119,11 +121,18 @@ def main():
     )
     if existing.returncode == 0:
         print(f"Релиз {tag} уже существует, обновляю описание и установщик...")
-        subprocess.run(
-            ["gh", "release", "edit", tag, "--title", new_version, "--notes-file", str(NOTES_FILE)],
-            cwd=ROOT,
-            check=True,
-        )
+        if NOTES_FILE.exists():
+            subprocess.run(
+                ["gh", "release", "edit", tag, "--title", new_version, "--notes-file", str(NOTES_FILE)],
+                cwd=ROOT,
+                check=True,
+            )
+        else:
+            subprocess.run(
+                ["gh", "release", "edit", tag, "--title", new_version, "--notes", notes],
+                cwd=ROOT,
+                check=True,
+            )
         subprocess.run(
             ["gh", "release", "upload", tag, str(installer), "--clobber"],
             cwd=ROOT,

@@ -1,55 +1,57 @@
 THEMES = {
     "dark": {
-        "name": "Тёмная",
+        "name": "Тёмная (Лайм)",
         "dark_base": True,
-        "bg": "#141518",
-        "sidebar": "#1b1d21",
-        "card": "#22252b",
-        "card_hover": "#2b2f36",
-        "text": "#f2f3f5",
-        "muted": "#8b9098",
-        "accent": "#ffffff",
-        "border": "#30343c",
-        "input_bg": "#1a1c20",
-        "btn_off": "#22252b",
-        "btn_off_hover": "#2c3038",
-        "btn_off_border": "#3a3f48",
-        "btn_on": "#ffffff",
-        "btn_on_hover": "#e6e6e6",
-        "btn_on_border": "#ffffff",
-        "btn_on_text": "#111111",
-        "glow": "#ffffff",
+        "bg": "#0c0f12",
+        "sidebar": "#12161a",
+        "card": "#1a2026",
+        "card_hover": "#232b33",
+        "text": "#f2f5f7",
+        "muted": "#8b959e",
+        "accent": "#c6ff00",
+        "border": "#28323b",
+        "input_bg": "#141a1f",
+        "btn_off": "#1a2026",
+        "btn_off_hover": "#252e37",
+        "btn_off_border": "#33404b",
+        "btn_on": "#c6ff00",
+        "btn_on_hover": "#b4eb00",
+        "btn_on_border": "#d9ff4d",
+        "btn_on_text": "#0a1200",
+        "glow": "#c6ff00",
+        "anim_colors": ["#c6ff00", "#ffd84d", "#9dff00"],
         "festive": False,
     },
     "dark_green": {
         "name": "Чёрно-зелёная",
         "dark_base": True,
-        "bg": "#0f1612",
-        "sidebar": "#14201a",
-        "card": "#1a2820",
-        "card_hover": "#22342a",
-        "text": "#f1f7f3",
-        "muted": "#84a190",
-        "accent": "#ffffff",
-        "border": "#294033",
-        "input_bg": "#121d17",
-        "btn_off": "#17251d",
-        "btn_off_hover": "#203428",
-        "btn_off_border": "#2c4737",
-        "btn_on": "#ffffff",
-        "btn_on_hover": "#e8f2ec",
-        "btn_on_border": "#ffffff",
-        "btn_on_text": "#0f2418",
-        "glow": "#ffffff",
+        "bg": "#0d1510",
+        "sidebar": "#121d16",
+        "card": "#18271e",
+        "card_hover": "#213528",
+        "text": "#f1f8f3",
+        "muted": "#82a390",
+        "accent": "#c6ff00",
+        "border": "#263f30",
+        "input_bg": "#111b14",
+        "btn_off": "#16251c",
+        "btn_off_hover": "#1f3427",
+        "btn_off_border": "#2b4736",
+        "btn_on": "#c6ff00",
+        "btn_on_hover": "#b4eb00",
+        "btn_on_border": "#d9ff4d",
+        "btn_on_text": "#0a1200",
+        "glow": "#c6ff00",
+        "anim_colors": ["#c6ff00", "#2ecc71", "#ffd84d"],
         "festive": False,
     },
     "black_white": {
         "name": "Чёрно-белая",
         "dark_base": True,
-        "bg": "#0e0e0e",
-        "sidebar": "#151515",
-        "card": "#1c1c1c",
-        "card_hover": "#272727",
+        "bg": "#0d0d0d",
+        "sidebar": "#141414",
+        "card": "#1b1b1b",
+        "card_hover": "#262626",
         "text": "#f5f5f5",
         "muted": "#8c8c8c",
         "accent": "#ffffff",
@@ -63,6 +65,7 @@ THEMES = {
         "btn_on_border": "#ffffff",
         "btn_on_text": "#111111",
         "glow": "#ffffff",
+        "anim_colors": ["#ffffff", "#cccccc", "#888888"],
         "festive": False,
     },
     "light": {
@@ -85,6 +88,7 @@ THEMES = {
         "btn_on_border": "#111111",
         "btn_on_text": "#ffffff",
         "glow": "#111111",
+        "anim_colors": ["#d4d94a", "#9bbf00", "#e8e8e8"],
         "festive": False,
     },
     "new_year": {
@@ -96,17 +100,18 @@ THEMES = {
         "card_hover": "#1d382b",
         "text": "#f4faf7",
         "muted": "#8cb2a2",
-        "accent": "#ffffff",
+        "accent": "#ffd166",
         "border": "#284a3b",
         "input_bg": "#0e1c16",
         "btn_off": "#13261d",
         "btn_off_hover": "#1c3629",
         "btn_off_border": "#2b4f3f",
-        "btn_on": "#ffffff",
-        "btn_on_hover": "#eaf5ef",
+        "btn_on": "#c6ff00",
+        "btn_on_hover": "#b4eb00",
         "btn_on_border": "#ffd166",
-        "btn_on_text": "#0b1f14",
+        "btn_on_text": "#0a1200",
         "glow": "#ffd166",
+        "anim_colors": ["#ffd166", "#c6ff00", "#ff6b6b"],
         "festive": True,
     },
 }
@@ -114,12 +119,23 @@ THEMES = {
 
 def build_stylesheet(theme_key: str) -> str:
     t = THEMES.get(theme_key, THEMES["dark"])
+
+    sidebar_rgba = "rgba(18, 22, 26, 0.55)" if t.get("dark_base", True) else "rgba(233, 235, 239, 0.65)"
+    card_rgba = "rgba(26, 32, 38, 0.72)" if t.get("dark_base", True) else "rgba(255, 255, 255, 0.78)"
+    hover_rgba = "rgba(255, 255, 255, 0.07)" if t.get("dark_base", True) else "rgba(0, 0, 0, 0.05)"
+    active_rgba = "rgba(255, 255, 255, 0.10)" if t.get("dark_base", True) else "rgba(0, 0, 0, 0.08)"
+
     return f"""
-    QMainWindow, QWidget#Page, QWidget#Central {{
+    QMainWindow, QWidget#Central {{
         background-color: {t['bg']};
         color: {t['text']};
         font-family: "Segoe UI", sans-serif;
         font-size: 13px;
+    }}
+
+    QWidget#Page, QStackedWidget, QScrollArea, QScrollArea > QWidget > QWidget {{
+        background: transparent;
+        border: none;
     }}
 
     QWidget {{
@@ -134,34 +150,49 @@ def build_stylesheet(theme_key: str) -> str:
     }}
 
     QFrame#Sidebar {{
-        background-color: {t['sidebar']};
+        background-color: {sidebar_rgba};
         border-right: 1px solid {t['border']};
+    }}
+
+    QLabel#SidebarTitle {{
+        font-size: 16px;
+        font-weight: 800;
+        color: {t['text']};
+    }}
+
+    QLabel#SidebarBadge {{
+        font-size: 11px;
+        font-weight: 700;
+        color: {t['btn_on_text']};
+        background-color: {t['accent']};
+        border-radius: 6px;
+        padding: 2px 6px;
+    }}
+
+    QFrame#SidebarStat {{
+        background-color: {card_rgba};
+        border: 1px solid {t['border']};
+        border-radius: 10px;
     }}
 
     QPushButton#NavBtn {{
         background-color: transparent;
-        color: {t['muted']};
+        color: {t['text']};
         border: none;
         border-radius: 10px;
-        padding: 10px 14px;
-        text-align: left;
-        font-size: 14px;
-        font-weight: 600;
+        padding: 0px;
     }}
 
     QPushButton#NavBtn:hover {{
-        background-color: {t['card_hover']};
-        color: {t['text']};
+        background-color: {hover_rgba};
     }}
 
     QPushButton#NavBtn[active="true"] {{
-        background-color: {t['card']};
-        color: {t['text']};
-        font-weight: 700;
+        background-color: {active_rgba};
     }}
 
     QFrame#Card {{
-        background-color: {t['card']};
+        background-color: {card_rgba};
         border: 1px solid {t['border']};
         border-radius: 12px;
     }}
@@ -241,15 +272,6 @@ def build_stylesheet(theme_key: str) -> str:
         border: 1px solid {t['border']};
         border-radius: 8px;
         padding: 6px 10px;
-    }}
-
-    QScrollArea {{
-        border: none;
-        background: transparent;
-    }}
-
-    QScrollArea > QWidget > QWidget {{
-        background: transparent;
     }}
 
     QLabel#Toast {{

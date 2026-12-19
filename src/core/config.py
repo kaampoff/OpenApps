@@ -13,6 +13,7 @@ DEFAULT_CONFIG = {
     "autostart": False,
     "show_monitor": True,
     "check_updates_on_start": True,
+    "bg_animation": True,
 }
 
 

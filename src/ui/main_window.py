@@ -5,6 +5,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QFrame,
     QHBoxLayout,
+    QLabel,
     QMainWindow,
     QMenu,
     QStackedWidget,
@@ -15,10 +16,12 @@ from PySide6.QtWidgets import (
 
 from core.config import load_config
 from core.icon_utils import ensure_app_icon
+from core.processes import get_running_map
 from core.theme import THEMES, build_stylesheet
 from core.updater import check_for_update
-from core.version import GITHUB_REPO
+from core.version import GITHUB_REPO, __version__
 from ui.add_tab import AddTab
+from ui.bg_animation import BackgroundAnimation
 from ui.festive import GarlandWidget, SnowOverlay
 from ui.home_tab import HomeTab
 from ui.nav_button import NavButton
@@ -33,8 +36,8 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("OpenApps")
-        self.resize(860, 600)
-        self.setMinimumSize(680, 480)
+        self.resize(900, 620)
+        self.setMinimumSize(720, 500)
         self._force_quit = False
         self._tray_hint_shown = False
 
@@ -45,6 +48,11 @@ class MainWindow(QMainWindow):
 
         self.central = QWidget(self)
         self.central.setObjectName("Central")
+
+        self.bg_anim = BackgroundAnimation(self.central)
+        self.bg_anim.set_animation_enabled(self.config.get("bg_animation", True))
+        self.bg_anim.setGeometry(self.central.rect())
+
         central_layout = QVBoxLayout(self.central)
         central_layout.setContentsMargins(0, 0, 0, 0)
         central_layout.setSpacing(0)
@@ -58,26 +66,56 @@ class MainWindow(QMainWindow):
         body.setSpacing(0)
         central_layout.addLayout(body, 1)
 
-        # Боковая панель слева
         self.sidebar = QFrame()
         self.sidebar.setObjectName("Sidebar")
-        self.sidebar.setFixedWidth(190)
+        self.sidebar.setFixedWidth(150)
         sidebar_layout = QVBoxLayout(self.sidebar)
-        sidebar_layout.setContentsMargins(12, 18, 12, 18)
-        sidebar_layout.setSpacing(8)
+        sidebar_layout.setContentsMargins(12, 18, 12, 16)
+        sidebar_layout.setSpacing(10)
 
-        self.btn_home = NavButton("🏠  Главная")
-        self.btn_add = NavButton("➕  Добавить")
-        self.btn_settings = NavButton("⚙️  Настройки")
+        header_row = QHBoxLayout()
+        header_row.setSpacing(6)
+        title = QLabel("OpenApps")
+        title.setObjectName("SidebarTitle")
+        badge = QLabel(f"v{__version__}")
+        badge.setObjectName("SidebarBadge")
+        header_row.addWidget(title)
+        header_row.addStretch()
+        header_row.addWidget(badge)
+        sidebar_layout.addLayout(header_row)
+
+        divider = QFrame()
+        divider.setFixedHeight(1)
+        divider.setStyleSheet("background-color: rgba(255,255,255,0.08); border: none;")
+        sidebar_layout.addWidget(divider)
+        sidebar_layout.addSpacing(6)
+
+        self.btn_home = NavButton("home", "Главная")
+        self.btn_add = NavButton("add", "Добавить")
+        self.btn_settings = NavButton("settings", "Настройки")
 
         sidebar_layout.addWidget(self.btn_home)
         sidebar_layout.addWidget(self.btn_add)
         sidebar_layout.addWidget(self.btn_settings)
         sidebar_layout.addStretch()
 
+        stat_card = QFrame()
+        stat_card.setObjectName("SidebarStat")
+        stat_layout = QVBoxLayout(stat_card)
+        stat_layout.setContentsMargins(10, 10, 10, 10)
+        stat_layout.setSpacing(4)
+
+        self.side_active_label = QLabel("● Активно: 0")
+        self.side_active_label.setStyleSheet("font-weight: 700; font-size: 12px;")
+        self.side_hint_label = QLabel("Всего: 0")
+        self.side_hint_label.setObjectName("Muted")
+        self.side_hint_label.setStyleSheet("font-size: 11px;")
+        stat_layout.addWidget(self.side_active_label)
+        stat_layout.addWidget(self.side_hint_label)
+
+        sidebar_layout.addWidget(stat_card)
         body.addWidget(self.sidebar)
 
-        # Страницы
         self.stack = QStackedWidget()
         self.home_tab = HomeTab(self.config)
         self.add_tab = AddTab(self.config)
@@ -89,6 +127,7 @@ class MainWindow(QMainWindow):
         body.addWidget(self.stack, 1)
 
         self.setCentralWidget(self.central)
+        self.bg_anim.lower()
 
         self.snow = SnowOverlay(self)
         self.snow.setGeometry(self.rect())
@@ -103,9 +142,10 @@ class MainWindow(QMainWindow):
         self.home_tab.notify.connect(self.show_toast)
         self.add_tab.notify.connect(self.show_toast)
         self.settings_tab.notify.connect(self.show_toast)
-        self.add_tab.apps_changed.connect(self.home_tab.reload_apps)
+        self.add_tab.apps_changed.connect(self._on_apps_changed)
         self.settings_tab.theme_changed.connect(self.apply_theme)
         self.settings_tab.monitor_changed.connect(self.home_tab.update_monitor_visibility)
+        self.settings_tab.bg_animation_changed.connect(self._on_bg_animation_changed)
         self.settings_tab.check_updates_requested.connect(
             lambda: self.check_updates(silent=False)
         )
@@ -118,14 +158,37 @@ class MainWindow(QMainWindow):
         self._setup_tray()
         self.apply_theme(self.config.get("theme", "dark"))
 
+        self.side_timer = QTimer(self)
+        self.side_timer.timeout.connect(self._update_sidebar_stats)
+        self.side_timer.start(1500)
+        self._update_sidebar_stats()
+
         if self.config.get("check_updates_on_start", True):
             QTimer.singleShot(2500, lambda: self.check_updates(silent=True))
+
+    def _on_apps_changed(self):
+        self.home_tab.reload_apps()
+        self._update_sidebar_stats()
+
+    def _update_sidebar_stats(self):
+        apps = self.config.get("apps", [])
+        rmap = get_running_map()
+        active = 0
+        for a in apps:
+            proc = (a.get("process") or "").strip().lower()
+            if proc and proc in rmap:
+                active += 1
+        self.side_active_label.setText(f"● Активно: {active}")
+        self.side_hint_label.setText(f"Всего: {len(apps)}")
 
     def _switch_page(self, index: int):
         self.stack.setCurrentIndex(index)
         self.btn_home.set_active(index == 0)
         self.btn_add.set_active(index == 1)
         self.btn_settings.set_active(index == 2)
+
+    def _on_bg_animation_changed(self, enabled: bool):
+        self.bg_anim.set_animation_enabled(enabled)
 
     def _setup_tray(self):
         self.tray = QSystemTrayIcon(self.app_icon, self)
@@ -176,15 +239,22 @@ class MainWindow(QMainWindow):
         super().closeEvent(event)
 
     def apply_theme(self, theme_key: str):
+        theme = THEMES.get(theme_key, THEMES["dark"])
         QApplication.instance().setStyleSheet(build_stylesheet(theme_key))
+
         if hasattr(self, "home_tab"):
             self.home_tab.apply_theme(theme_key)
         if hasattr(self, "btn_home"):
             self.btn_home.set_theme(theme_key)
             self.btn_add.set_theme(theme_key)
             self.btn_settings.set_theme(theme_key)
+        if hasattr(self, "bg_anim"):
+            self.bg_anim.set_theme(
+                theme.get("anim_colors", ["#c6ff00", "#ffd84d"]),
+                theme.get("dark_base", True),
+            )
 
-        festive = bool(THEMES.get(theme_key, THEMES["dark"]).get("festive"))
+        festive = bool(theme.get("festive"))
         self.garland.setVisible(festive)
         self.snow.setVisible(festive)
         if festive:
@@ -219,6 +289,9 @@ class MainWindow(QMainWindow):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        if hasattr(self, "bg_anim"):
+            self.bg_anim.setGeometry(self.central.rect())
+            self.bg_anim.lower()
         self.snow.setGeometry(self.rect())
         if self.toast.isVisible():
             self.toast._reposition()

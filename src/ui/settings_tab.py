@@ -21,6 +21,7 @@ from core.version import __version__
 class SettingsTab(QWidget):
     theme_changed = Signal(str)
     monitor_changed = Signal(bool)
+    bg_animation_changed = Signal(bool)
     notify = Signal(str)
     autostart_changed = Signal(bool)
     check_updates_requested = Signal()
@@ -31,7 +32,7 @@ class SettingsTab(QWidget):
 
         self.setObjectName("Page")
         root = QVBoxLayout(self)
-        root.setContentsMargins(16, 16, 16, 16)
+        root.setContentsMargins(24, 24, 24, 24)
         root.setSpacing(12)
 
         root.addWidget(QLabel("Тема оформления:"))
@@ -54,6 +55,11 @@ class SettingsTab(QWidget):
         self.monitor_cb.setChecked(config.get("show_monitor", True))
         self.monitor_cb.toggled.connect(self._on_monitor)
         root.addWidget(self.monitor_cb)
+
+        self.bg_anim_cb = QCheckBox("Анимированный фон (лайм/жёлтые частицы)")
+        self.bg_anim_cb.setChecked(config.get("bg_animation", True))
+        self.bg_anim_cb.toggled.connect(self._on_bg_animation)
+        root.addWidget(self.bg_anim_cb)
 
         self.autostart_cb = QCheckBox("Автозапуск с Windows (через Планировщик, без UAC)")
         self.autostart_cb.setChecked(is_autostart_enabled())
@@ -108,6 +114,11 @@ class SettingsTab(QWidget):
         save_config(self.config)
         self.monitor_changed.emit(checked)
 
+    def _on_bg_animation(self, checked: bool):
+        self.config["bg_animation"] = checked
+        save_config(self.config)
+        self.bg_animation_changed.emit(checked)
+
     def _on_autostart(self, checked: bool):
         if checked:
             ok, msg = enable_autostart()
@@ -137,6 +148,7 @@ class SettingsTab(QWidget):
         self.config["theme"] = DEFAULT_CONFIG["theme"]
         self.config["notifications"] = DEFAULT_CONFIG["notifications"]
         self.config["show_monitor"] = DEFAULT_CONFIG["show_monitor"]
+        self.config["bg_animation"] = DEFAULT_CONFIG["bg_animation"]
         self.config["check_updates_on_start"] = DEFAULT_CONFIG["check_updates_on_start"]
         save_config(self.config)
 
@@ -154,10 +166,15 @@ class SettingsTab(QWidget):
         self.monitor_cb.setChecked(self.config["show_monitor"])
         self.monitor_cb.blockSignals(False)
 
+        self.bg_anim_cb.blockSignals(True)
+        self.bg_anim_cb.setChecked(self.config["bg_animation"])
+        self.bg_anim_cb.blockSignals(False)
+
         self.check_updates_cb.blockSignals(True)
         self.check_updates_cb.setChecked(self.config["check_updates_on_start"])
         self.check_updates_cb.blockSignals(False)
 
         self.theme_changed.emit(self.config["theme"])
         self.monitor_changed.emit(self.config["show_monitor"])
+        self.bg_animation_changed.emit(self.config["bg_animation"])
         self.notify.emit("Настройки сброшены")
